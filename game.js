@@ -24,6 +24,38 @@ function placeWorld(){
 }
 placeWorld();
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const SAVE_KEY='arvendal-save-v1';
+function saveGame(){
+  try{
+    localStorage.setItem(SAVE_KEY,JSON.stringify({questStage,relics,xp,level,inventory,player:{x:player.x,y:player.y,hp:player.hp,maxHp:player.maxHp,mp:player.mp,maxMp:player.maxMp,mount:player.mount},worldClock,weatherIndex}));
+    const indicator=document.getElementById('save-indicator');
+    if(indicator){indicator.classList.add('saved');setTimeout(()=>indicator.classList.remove('saved'),700)}
+  }catch(e){/* Private browsing or disabled storage should not interrupt play. */}
+}
+function loadGame(){
+  try{
+    const raw=localStorage.getItem(SAVE_KEY); if(!raw)return;
+    const save=JSON.parse(raw);
+    if(!save||typeof save!=='object')return;
+    if(Number.isInteger(save.questStage)&&save.questStage>=0&&save.questStage<=3)questStage=save.questStage;
+    if(Number.isFinite(save.relics)&&save.relics>=0)relics=save.relics;
+    if(Number.isFinite(save.xp))xp=clamp(save.xp,0,99);
+    if(Number.isInteger(save.level)&&save.level>=1)level=save.level;
+    if(save.inventory&&typeof save.inventory==='object')inventory={...inventory,...save.inventory};
+    if(save.player&&typeof save.player==='object'){
+      if(Number.isFinite(save.player.x))player.x=clamp(save.player.x,24,W-24);
+      if(Number.isFinite(save.player.y))player.y=clamp(save.player.y,35,H-35);
+      if(Number.isFinite(save.player.maxHp))player.maxHp=clamp(save.player.maxHp,100,160);
+      if(Number.isFinite(save.player.maxMp))player.maxMp=clamp(save.player.maxMp,60,100);
+      if(Number.isFinite(save.player.hp))player.hp=clamp(save.player.hp,0,player.maxHp);
+      if(Number.isFinite(save.player.mp))player.mp=clamp(save.player.mp,0,player.maxMp);
+      player.mount=!!save.player.mount;
+    }
+    if(Number.isFinite(save.worldClock))worldClock=save.worldClock%24;
+    if(Number.isInteger(save.weatherIndex)&&save.weatherIndex>=0&&save.weatherIndex<weatherTypes.length)weatherIndex=save.weatherIndex;
+  }catch(e){/* Ignore malformed save data. */}
+}
+loadGame();
 function resize(){dpr=Math.min(devicePixelRatio||1,2);vw=innerWidth;vh=innerHeight;canvas.width=Math.floor(vw*dpr);canvas.height=Math.floor(vh*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
 function showToast(msg){ui.toast.textContent=msg;ui.toast.classList.add('show');toastTimer=2.7}
 function regionAt(x){return clamp(Math.floor(x/REGION_W),0,4)}
@@ -69,11 +101,13 @@ function update(dt){time+=dt;worldClock=(worldClock+dt*.035)%24;weatherTimer-=dt
   let target=questTarget();camera.x=clamp(player.x-vw*.5,0,Math.max(0,W-vw));camera.y=clamp(player.y-vh*.52,0,Math.max(0,H-vh));let near=nearestThing();ui.prompt.classList.toggle('hidden',!near);if(near){ui.promptText.textContent=near.kind==='npc'?'Hablar con '+near.obj.name:near.kind==='fire'?'Descansar en la fogata':near.obj.type==='relic'?'Recoger la reliquia':near.obj.type==='herb'?'Recolectar hierbas':near.obj.type==='ore'?'Recoger mineral':'Recoger madera'}
   updateUI();}
 function render(dt){ctx.clearRect(0,0,vw,vh);drawGround();drawDecor();drawLandmarks();for(let n of nodes)if(n.available&&n.x>camera.x-30&&n.x<camera.x+vw+30&&n.y>camera.y-30&&n.y<camera.y+vh+30)drawNode(n);for(let n of npcs)drawNpc(n);for(let f of foes)if(f.alive&&f.x>camera.x-80&&f.x<camera.x+vw+80&&f.y>camera.y-80&&f.y<camera.y+vh+80)drawFoe(f);drawPlayer();drawParticles();drawWeather(dt);}
-function openModal(kind){ui.modal.classList.remove('hidden');if(kind==='map'){ui.modalTitle.textContent='Cartografía del Sur';ui.modalContent.innerHTML='<p class="modal-copy">Cinco fronteras, una antigua senda. El camino principal conecta cada región. Elige un destino para viajar a su señal de camino.</p><div class="region-grid">'+names.map((n,i)=>`<button class="region-tile" data-region="${i}"><b>${['✿','♣','❄','☼','✧'][i]} ${n}</b><small>${['Praderas y aldeas seguras','Arboledas y reliquias','Paso de hielo y viento','Dunas y oasis ocultos','Piedra antigua y sombras'][i]}</small></button>`).join('')+'</div>';ui.modalContent.querySelectorAll('[data-region]').forEach(b=>b.onclick=()=>{let r=Number(b.dataset.region);player.x=r*REGION_W+100;player.y=870;ui.modal.classList.add('hidden');showToast('Has llegado a '+names[r]+'.')})}else if(kind==='inventory'){ui.modalTitle.textContent='Bolsa de viaje';ui.modalContent.innerHTML='<p class="modal-copy">Lo que has reunido en las Fronteras del Sur.</p><div class="inventory-grid">'+Object.entries(inventory).map(([name,n])=>`<div class="item-slot"><span>${name==='Hierbas'?'❧':name==='Piedra lunar'?'✧':name==='Madera vieja'?'▰':name==='Reliquias'?'◈':'⚗'}</span><small>${name} · ${n}</small></div>`).join('')+'</div><p class="inventory-note">La doma de criaturas se aprende con Sira en el cruce. Las fogatas restauran vitalidad y esencia.</p>'}else{ui.modalTitle.textContent='Pausa';ui.modalContent.innerHTML='<p class="modal-copy">La senda espera. Explora las cinco regiones, reúne recursos y descubre qué despertó en las ruinas.</p><button class="region-tile" id="resume-game"><b>Continuar aventura</b><small>El mundo sigue su curso.</small></button>';document.getElementById('resume-game').onclick=()=>ui.modal.classList.add('hidden')}}
+function openModal(kind){ui.modal.classList.remove('hidden');if(kind==='map'){ui.modalTitle.textContent='Cartografía del Sur';ui.modalContent.innerHTML='<p class="modal-copy">Cinco fronteras, una antigua senda. El camino principal conecta cada región. Elige un destino para viajar a su señal de camino.</p><div class="region-grid">'+names.map((n,i)=>`<button class="region-tile" data-region="${i}"><b>${['✿','♣','❄','☼','✧'][i]} ${n}</b><small>${['Praderas y aldeas seguras','Arboledas y reliquias','Paso de hielo y viento','Dunas y oasis ocultos','Piedra antigua y sombras'][i]}</small></button>`).join('')+'</div>';ui.modalContent.querySelectorAll('[data-region]').forEach(b=>b.onclick=()=>{let r=Number(b.dataset.region);player.x=r*REGION_W+100;player.y=870;saveGame();ui.modal.classList.add('hidden');showToast('Has llegado a '+names[r]+'.')})}else if(kind==='inventory'){ui.modalTitle.textContent='Bolsa de viaje';ui.modalContent.innerHTML='<p class="modal-copy">Lo que has reunido en las Fronteras del Sur.</p><div class="inventory-grid">'+Object.entries(inventory).map(([name,n])=>`<div class="item-slot"><span>${name==='Hierbas'?'❧':name==='Piedra lunar'?'✧':name==='Madera vieja'?'▰':name==='Reliquias'?'◈':'⚗'}</span><small>${name} · ${n}</small></div>`).join('')+'</div><p class="inventory-note">La doma de criaturas se aprende con Sira en el cruce. Las fogatas restauran vitalidad y esencia.</p>'}else{ui.modalTitle.textContent='Pausa';ui.modalContent.innerHTML='<p class="modal-copy">La senda espera. Explora las cinco regiones, reúne recursos y descubre qué despertó en las ruinas.</p><div class="region-grid"><button class="region-tile" id="resume-game"><b>Continuar aventura</b><small>El mundo sigue su curso.</small></button><button class="region-tile" id="new-game"><b>Comenzar de nuevo</b><small>Borrar este progreso guardado.</small></button></div>';document.getElementById('resume-game').onclick=()=>ui.modal.classList.add('hidden');document.getElementById('new-game').onclick=()=>{try{localStorage.removeItem(SAVE_KEY)}catch(e){}location.reload()}}}
 document.getElementById('modal-close').onclick=()=>ui.modal.classList.add('hidden');ui.modal.addEventListener('pointerdown',e=>{if(e.target===ui.modal)ui.modal.classList.add('hidden')});document.getElementById('map-button').onclick=()=>openModal('map');document.getElementById('bag-button').onclick=()=>openModal('inventory');document.getElementById('pause-button').onclick=()=>openModal('pause');
 addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.repeat)return;keys[e.code]=true;if(e.code==='KeyE'||e.code==='KeyF')doInteract();if(e.code==='KeyJ')attack(false);if(e.code==='KeyK')attack(true);if(e.code==='Space')dodge();if(e.code==='KeyM')openModal('map');if(e.code==='KeyI')openModal('inventory');if(e.code==='Escape'){if(!ui.modal.classList.contains('hidden'))ui.modal.classList.add('hidden');else openModal('pause')}});addEventListener('keyup',e=>keys[e.code]=false);addEventListener('blur',()=>{keys={};stick.x=stick.y=0});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){if(e.button===0)attack(false);if(e.button===2)attack(true)}else if(e.clientX>vw*.52){canvas.setPointerCapture(e.pointerId);canvas.dataset.lookX=e.clientX;canvas.dataset.lookY=e.clientY}});canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&e.buttons===2){player.face=Math.atan2(e.movementY,e.movementX);return}if(e.pointerType!=='mouse'&&canvas.hasPointerCapture(e.pointerId)){let dx=e.clientX-Number(canvas.dataset.lookX||e.clientX),dy=e.clientY-Number(canvas.dataset.lookY||e.clientY);player.face=Math.atan2(dy,dx);canvas.dataset.lookX=e.clientX;canvas.dataset.lookY=e.clientY}});
 const stickZone=document.getElementById('stick-zone'),knob=document.getElementById('stick-knob');let stickPointer=null;stickZone.addEventListener('pointerdown',e=>{e.preventDefault();stickPointer=e.pointerId;stickZone.setPointerCapture(e.pointerId);moveStick(e)});stickZone.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)moveStick(e)});function moveStick(e){let b=stickZone.getBoundingClientRect(),cx=b.left+b.width/2,cy=b.top+b.height/2,dx=e.clientX-cx,dy=e.clientY-cy,max=45,d=Math.hypot(dx,dy);if(d>max){dx*=max/d;dy*=max/d}stick.x=dx/max;stick.y=dy/max;knob.style.left=`calc(50% + ${dx}px)`;knob.style.top=`calc(50% + ${dy}px)`}function releaseStick(e){if(e.pointerId===stickPointer){stickPointer=null;stick.x=stick.y=0;knob.style.left='50%';knob.style.top='50%'}}stickZone.addEventListener('pointerup',releaseStick);stickZone.addEventListener('pointercancel',releaseStick);
 document.querySelectorAll('.touch-action').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();let a=b.dataset.action;if(a==='attack')attack(false);if(a==='power')attack(true);if(a==='dodge')dodge();if(a==='interact')doInteract()})});
-function frame(now){let dt=Math.min(.04,(now-last)/1000||0);last=now;if(ui.modal.classList.contains('hidden'))update(dt);render(dt);requestAnimationFrame(frame)}setQuest();updateUI();requestAnimationFrame(frame);
+let saveTimer=0;
+function frame(now){let dt=Math.min(.04,(now-last)/1000||0);last=now;if(ui.modal.classList.contains('hidden'))update(dt);render(dt);saveTimer+=dt;if(saveTimer>=12){saveTimer=0;saveGame()}requestAnimationFrame(frame)}setQuest();updateUI();requestAnimationFrame(frame);
+addEventListener('pagehide',saveGame);
 })();
