@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#101611">
+  <title>Arvendal: Fronteras del Sur</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="game-shell" aria-label="Arvendal: Fronteras del Sur">
+    <canvas id="game" aria-label="Mundo de juego"></canvas>
+    <div class="vignette"></div>
+    <header class="topbar">
+      <div class="brand"><div class="brand-mark">✦</div><div><div class="eyebrow">LAS CRÓNICAS DEL SUR</div><div class="brand-name">ARVENDAL</div></div></div>
+      <div class="region-card"><span class="region-pin">⌖</span><div><small>FRONTERA ACTUAL</small><strong id="region-name">Praderas centrales</strong></div></div>
+      <div class="top-actions"><button class="icon-button" id="map-button" title="Mapa (M)">⌖<span>MAPA</span></button><button class="icon-button" id="bag-button" title="Inventario (I)">▤<span>BOLSA</span></button><button class="icon-button" id="pause-button" title="Pausa (Esc)">Ⅱ<span>PAUSA</span></button></div>
+    </header>
+    <section class="status-panel">
+      <div class="hero-heading"><div class="avatar">✦</div><div><strong>Viajera del Alba</strong><small>Exploradora · Nivel <b id="level">3</b></small></div><div class="level-badge">III</div></div>
+      <div class="meter"><div class="meter-label"><span>VITALIDAD</span><b id="hp-text">86 / 100</b></div><div class="meter-track"><i id="hp-fill" class="hp-fill"></i></div></div>
+      <div class="meter"><div class="meter-label"><span>ESENCIA</span><b id="mp-text">42 / 60</b></div><div class="meter-track"><i id="mp-fill" class="mp-fill"></i></div></div>
+      <div class="xp-track"><i id="xp-fill"></i></div>
+    </section>
+    <section class="quest-card"><div class="quest-top"><span class="quest-symbol">✧</span><span>HILO PRINCIPAL</span><span class="quest-distance" id="quest-distance">A 38 m</span></div><h2 id="quest-title">La llama que no muere</h2><p id="quest-copy">Habla con Maera junto a la fogata del cruce.</p><div class="quest-progress"><i></i><span>0 / 1</span></div></section>
+    <section class="world-info"><span class="weather-icon" id="weather-icon">☀</span><div><b id="weather-label">CIELO ABIERTO</b><small id="clock-label">DÍA · 09:40</small></div><span class="world-divider"></span><div class="coord"><small>RELIQUIAS</small><b id="relic-count">0 <i>/ 5</i></b></div></section>
+    <div class="toast" id="toast" aria-live="polite"></div>
+    <div class="boss-bar hidden" id="boss-bar"><div class="boss-heading"><span>✦</span><b id="boss-name">GUARDIÁN</b><span>ÉLITE</span></div><div class="boss-track"><i id="boss-fill"></i></div></div>
+    <div class="interaction-prompt hidden" id="interaction-prompt"><span class="keycap">E</span><b id="interaction-text">Hablar</b></div>
+    <div class="controls-hint"><span>WASD</span> moverse <i>·</i> <span>ESPACIO</span> esquivar <i>·</i> <span>J</span> atacar <i>·</i> <span>K</span> poder</div>
+    <div class="touch-ui" id="touch-ui"><div class="stick-zone" id="stick-zone"><div class="stick-base"><div class="stick-knob" id="stick-knob"></div></div></div><div class="touch-actions"><button class="touch-action interact-action" data-action="interact"><span>↗</span><small>USAR</small></button><button class="touch-action dodge-action" data-action="dodge"><span>⌁</span><small>ESQUIVAR</small></button><button class="touch-action power-action" data-action="power"><span>✧</span><small>PODER</small></button><button class="touch-action attack-action" data-action="attack"><span>⚔</span><small>GOLPE</small></button></div></div>
+    <div class="modal-backdrop hidden" id="modal"><div class="modal-card"><button class="modal-close" id="modal-close">×</button><div class="modal-kicker">ARVENDAL · FRONTERAS DEL SUR</div><h1 id="modal-title">Cartografía del Sur</h1><div id="modal-content"></div></div></div>
+    <div class="save-indicator"><span></span> MUNDO GUARDADO</div>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
